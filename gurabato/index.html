@@ -1078,7 +1078,10 @@ function hBars(el, opts) {
   for (const t of opts.ticks) {
     const x = x0 + (t / opts.max) * plotW;
     svg.appendChild(svgEl("line", { x1: x, y1: 0, x2: x, y2: H - 18, stroke: "var(--border)", "stroke-dasharray": "3 3" }));
-    svg.appendChild(svgEl("text", { x: x, y: H - 4, "text-anchor": "middle", "font-size": 9, class: "axis-label" }, opts.tickLabel(t)));
+    const label = opts.tickLabel(t);
+    if (label != null && label !== "") {
+      svg.appendChild(svgEl("text", { x: x, y: H - 4, "text-anchor": "middle", "font-size": opts.tickFontSize || 9, class: "axis-label" }, label));
+    }
   }
   rows.forEach((g, i) => {
     const y = i * rowH;
@@ -1183,17 +1186,31 @@ function renderStock0() {
     return [g.name, d ? stock7dValues(d).filter((v) => v === 0).length : 0];
   }));
   const actual = Math.max.apply(null, Array.from(counts.values()).concat(0));
-  const step = actual > 20 ? 10 : 5;
-  const maxN = Math.max(10, Math.ceil(actual / step) * step);
+  const roundStep = actual > 20 ? 10 : 5;
+  const maxN = Math.max(10, Math.ceil(actual / roundStep) * roundStep);
+  /* 横目盛は1人刻み（グリッド線も1刻み）。数字は「人」を付けず全て表示し、
+     幅が足りない時だけ最小限に間引く（現在の最大20でもスマホ幅で全表示できる）。 */
+  const el = document.getElementById("chart-stock0");
+  const plotW = Math.max(80, (el.clientWidth || 340) - 50 - 36);
+  const spacing = plotW / maxN;
+  const labelStep = Math.max(1, Math.ceil(11 / spacing));
   const ticks = [];
-  for (let t = 0; t <= maxN; t += step) ticks.push(t);
-  hBars(document.getElementById("chart-stock0"), {
+  for (let t = 0; t <= maxN; t++) ticks.push(t);
+  hBars(el, {
     aria: "ストック0人数の棒グラフ", rowH: 24, max: maxN, ticks: ticks,
-    tickLabel: (t) => t + "人", valueW: 36,
+    tickLabel: (t) => (t % labelStep === 0 ? String(t) : null),
+    tickFontSize: spacing >= 12 ? 9 : 8, valueW: 36,
     drawRow(svg, g, x0, y, plotW) {
       const n = counts.get(g.name) || 0;
-      if (!n) return;
-      svg.appendChild(svgEl("rect", { x: x0, y: y + 5, width: Math.max(1, (n / maxN) * plotW), height: 13, rx: 3, fill: "#c2547a" }));
+      if (!n) return; /* 0人は棒がないので右側の「0人」表示のみ */
+      const barW = Math.max(1, (n / maxN) * plotW);
+      svg.appendChild(svgEl("rect", { x: x0, y: y + 5, width: barW, height: 13, rx: 3, fill: "#c2547a" }));
+      /* 棒の中にも人数を細字・白・小さめで（右端寄せ。1人分の棒幅でも収まる） */
+      svg.appendChild(svgEl("text", {
+        x: x0 + barW - 4, y: y + 14.5, "text-anchor": "end",
+        "font-size": 9, "font-weight": 300, fill: "#fff", class: "num",
+        style: "pointer-events:none",
+      }, String(n)));
     },
     valueText: (g) => (counts.get(g.name) || 0) + "人",
     tooltip: (g) => '<div class="tip-title">' + esc(g.name) + "</div>" +
