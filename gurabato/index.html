@@ -88,6 +88,7 @@
       .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 2px 4px 8px; font-size: 10px; color: var(--dim); }
       .legend span { display: inline-flex; align-items: center; gap: 4px; }
       .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+      .legend-bottom { padding: 8px 4px 2px; }
       .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
       .chip {
         border: 1px solid var(--border); background: var(--surface); color: var(--text);
@@ -566,17 +567,17 @@
 
       <h2 class="section">戦力帯分布（人数）</h2>
       <div class="card card-pad">
-        <div class="legend" id="band-legend"></div>
         <div id="chart-bands"></div>
+        <div class="legend legend-bottom" id="band-legend"></div>
       </div>
 
       <h2 class="section">平均 vs 中央値</h2>
       <div class="card card-pad">
-        <div class="legend">
+        <div id="chart-avgmed"></div>
+        <div class="legend legend-bottom">
           <span><i style="background:#c2547a"></i>平均</span>
           <span><i style="background:#5b84a8"></i>中央値</span>
         </div>
-        <div id="chart-avgmed"></div>
       </div>
 
       <h2 class="section">ストック0人数</h2>
@@ -597,8 +598,8 @@
       <div id="graph-history-section">
       <h2 class="section">総戦闘力の推移</h2>
       <div class="card card-pad">
-        <div class="legend" id="history-legend"></div>
         <div id="chart-history"></div>
+        <div class="legend legend-bottom" id="history-legend"></div>
       </div>
       </div>
       </section>
@@ -1065,33 +1066,51 @@ const gshort = (g) => g._short || short(g.name);
 const curveHiddenByClass = { grandmaster: new Set(), expert: new Set(), elite: new Set() };
 const curveHidden = () => curveHiddenByClass[graphClass];
 
-/* ---------- 横棒グラフ共通 ---------- */
-function hBars(el, opts) {
+/* ---------- 縦棒グラフ共通（本体と同じ形式） ---------- */
+/* X軸は共通: ギルド短縮名を9.5px・-40度傾斜・右寄せ・高さ56pxで全件表示 */
+function topBar(svg, x, y, w, h, r, fill) {
+  if (h <= 0 || w <= 0) return;
+  const rr = Math.min(r, h, w / 2);
+  const d = "M" + x + "," + (y + h) +
+    " L" + x + "," + (y + rr) + " Q" + x + "," + y + " " + (x + rr) + "," + y +
+    " L" + (x + w - rr) + "," + y + " Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + rr) +
+    " L" + (x + w) + "," + (y + h) + " Z";
+  svg.appendChild(svgEl("path", { d: d, fill: fill }));
+}
+function vBars(el, opts) {
   const W = el.clientWidth || 340;
-  const labelW = 50, valueW = opts.valueW != null ? opts.valueW : 52;
-  const plotW = Math.max(80, W - labelW - valueW);
-  const rowH = opts.rowH, barH = opts.barH;
+  const H = opts.height;
+  const mL = 34, mR = 6, mT = 8, labelH = 56;
+  const plotW = Math.max(80, W - mL - mR);
+  const plotH = H - mT - labelH;
+  const baseY = mT + plotH;
   const rows = graphGuilds();
-  const H = rows.length * rowH + 18;
-  const svg = svgEl("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": opts.aria });
-  const x0 = labelW, x1 = labelW + plotW;
+  const slot = plotW / rows.length;
+  const svg = svgEl("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": opts.aria, style: "display:block;max-width:100%" });
   for (const t of opts.ticks) {
-    const x = x0 + (t / opts.max) * plotW;
-    svg.appendChild(svgEl("line", { x1: x, y1: 0, x2: x, y2: H - 18, stroke: "var(--border)", "stroke-dasharray": "3 3" }));
+    const y = baseY - (t / opts.max) * plotH;
+    svg.appendChild(svgEl("line", { x1: mL, y1: y, x2: W - mR, y2: y, stroke: "var(--border)", "stroke-dasharray": "3 3" }));
     const label = opts.tickLabel(t);
     if (label != null && label !== "") {
-      svg.appendChild(svgEl("text", { x: x, y: H - 4, "text-anchor": "middle", "font-size": opts.tickFontSize || 9, class: "axis-label" }, label));
+      svg.appendChild(svgEl("text", { x: mL - 4, y: y + 3, "text-anchor": "end", "font-size": 9, class: "axis-label" }, label));
     }
   }
   rows.forEach((g, i) => {
-    const y = i * rowH;
-    svg.appendChild(svgEl("text", { x: labelW - 5, y: y + rowH / 2 + 3, "text-anchor": "end", "font-size": 10, fill: "var(--text)" }, gshort(g)));
-    opts.drawRow(svg, g, x0, y, plotW);
-    const val = opts.valueText(g);
-    if (val) svg.appendChild(svgEl("text", { x: x1 + 5, y: y + rowH / 2 + 3, "font-size": 10, class: "num", fill: "var(--text)" }, val));
+    const cx = mL + slot * (i + 0.5);
+    const col = {
+      cx: cx, slot: slot, baseY: baseY, plotH: plotH,
+      barW: Math.min(22, slot * 0.62),
+      scale: (v) => (v / opts.max) * plotH,
+      y: (v) => baseY - (v / opts.max) * plotH,
+    };
+    opts.drawCol(svg, g, col);
+    svg.appendChild(svgEl("text", {
+      x: cx, y: baseY + 9, "text-anchor": "end", "font-size": 9.5, fill: "var(--text)",
+      transform: "rotate(-40 " + cx + " " + (baseY + 9) + ")",
+    }, gshort(g)));
     if (opts.tooltip) {
       const tipHtml = opts.tooltip(g);
-      const hit = svgEl("rect", { x: 0, y: y, width: W, height: rowH, fill: "#000", "fill-opacity": 0 });
+      const hit = svgEl("rect", { x: mL + slot * i, y: 0, width: slot, height: H, fill: "#000", "fill-opacity": 0 });
       hit.addEventListener("pointerenter", (e) => showTip(tipHtml, e.clientX, e.clientY));
       hit.addEventListener("pointermove", (e) => moveTip(e.clientX, e.clientY));
       hit.addEventListener("pointerdown", (e) => showTip(tipHtml, e.clientX, e.clientY));
@@ -1109,14 +1128,13 @@ function renderTotal() {
     expert: { max: 160, ticks: [0, 40, 80, 120, 160] },
     elite: { max: 120, ticks: [0, 30, 60, 90, 120] },
   }[graphClass];
-  hBars(document.getElementById("chart-total"), {
-    aria: "ギルド総戦闘力の棒グラフ", rowH: 24, max: axis.max, ticks: axis.ticks,
+  vBars(document.getElementById("chart-total"), {
+    aria: "ギルド総戦闘力の棒グラフ", height: 230, max: axis.max, ticks: axis.ticks,
     tickLabel: (t) => t + "億",
-    drawRow(svg, g, x0, y, plotW) {
+    drawCol(svg, g, col) {
       const v = g.headerTotal / 1e8;
-      svg.appendChild(svgEl("rect", { x: x0, y: y + 5, width: Math.max(1, (v / axis.max) * plotW), height: 13, rx: 3, fill: gcolor(g) }));
+      topBar(svg, col.cx - col.barW / 2, col.y(v), col.barW, Math.max(1, col.scale(v)), 4, gcolor(g));
     },
-    valueText: (g) => oku(g.headerTotal),
     tooltip: (g) => '<div class="tip-title">' + esc(g.name) + "</div>" +
       '<div>総戦闘力：<span class="num" style="font-weight:700">' + oku(g.headerTotal) + "</span></div>",
   });
@@ -1126,24 +1144,24 @@ function renderBands() {
   document.getElementById("band-legend").innerHTML =
     BAND_LABELS.map((b) => '<span><i style="background:' + BAND_COLORS[b] + '"></i>' + b + "</span>").join("");
   const maxN = 50;
-  hBars(document.getElementById("chart-bands"), {
-    aria: "戦力帯分布の積み上げ棒グラフ", rowH: 24, max: maxN, ticks: [0, 10, 20, 30, 40, 50],
-    tickLabel: (t) => t + "人", valueW: 36,
-    drawRow(svg, g, x0, y, plotW) {
-      let cx = x0;
+  vBars(document.getElementById("chart-bands"), {
+    aria: "戦力帯分布の積み上げ棒グラフ", height: 260, max: maxN, ticks: [0, 10, 20, 30, 40, 50],
+    tickLabel: (t) => t + "人",
+    drawCol(svg, g, col) {
+      /* 下から高戦力帯（20億~）→上へ低戦力帯（3億未満）の順に積み上げる */
+      let cy = col.baseY;
       for (const b of BAND_LABELS) {
         const n = g.bands[b] || 0;
         if (!n) continue;
-        const w = (n / maxN) * plotW;
-        const rect = svgEl("rect", { x: cx, y: y + 5, width: Math.max(0.5, w), height: 13, fill: BAND_COLORS[b] });
+        const h = col.scale(n);
+        const rect = svgEl("rect", { x: col.cx - col.barW / 2, y: cy - h, width: col.barW, height: Math.max(0.5, h), fill: BAND_COLORS[b] });
         const title = svgEl("title", {}, g.name + " " + b + ": " + n + "人");
         rect.appendChild(title);
         svg.appendChild(rect);
-        cx += w;
+        cy -= h;
       }
     },
-    valueText: (g) => g.members.length + "人",
-    /* 積み上げの見た目どおり右端（低戦力帯）→左端（高戦力帯）の順に、帯名つきで全帯を表示 */
+    /* 積み上げの見た目どおり上端（低戦力帯）→下端（高戦力帯）の順に、帯名つきで全帯を表示 */
     tooltip: (g) => '<div class="tip-title">' + esc(g.name) + "</div>" +
       BAND_LABELS.slice().reverse().map((b) =>
         '<div class="tip-row"><i style="background:' + BAND_COLORS[b] + '"></i><span>' + b +
@@ -1157,18 +1175,15 @@ function renderAvgMed() {
     expert: { max: 4.5, ticks: [0, 1, 2, 3, 4] },
     elite: { max: 10, ticks: [0, 2, 4, 6, 8, 10] },
   }[graphClass];
-  const maxV = axis.max;
-  hBars(document.getElementById("chart-avgmed"), {
-    aria: "平均と中央値の棒グラフ", rowH: 32, max: maxV, ticks: axis.ticks,
-    tickLabel: (t) => t + "億", valueW: 0,
-    drawRow(svg, g, x0, y, plotW) {
+  vBars(document.getElementById("chart-avgmed"), {
+    aria: "平均と中央値の棒グラフ", height: 230, max: axis.max, ticks: axis.ticks,
+    tickLabel: (t) => t + "億",
+    drawCol(svg, g, col) {
       const mean = g.mean / 1e8, med = g.median / 1e8;
-      svg.appendChild(svgEl("rect", { x: x0, y: y + 3, width: Math.max(1, (mean / maxV) * plotW), height: 10, rx: 3, fill: "#c2547a" }));
-      svg.appendChild(svgEl("rect", { x: x0, y: y + 17, width: Math.max(1, (med / maxV) * plotW), height: 10, rx: 3, fill: "#5b84a8" }));
-      svg.appendChild(svgEl("text", { x: x0 + (mean / maxV) * plotW + 4, y: y + 11, "font-size": 9.5, class: "num", fill: "var(--text)" }, mean.toFixed(2)));
-      svg.appendChild(svgEl("text", { x: x0 + (med / maxV) * plotW + 4, y: y + 25, "font-size": 9.5, class: "num", fill: "var(--text)" }, med.toFixed(2)));
+      const bw = Math.min(11, col.slot * 0.34), gap = 2;
+      topBar(svg, col.cx - gap / 2 - bw, col.y(mean), bw, Math.max(1, col.scale(mean)), 3, "#c2547a");
+      topBar(svg, col.cx + gap / 2, col.y(med), bw, Math.max(1, col.scale(med)), 3, "#5b84a8");
     },
-    valueText: () => null,
     tooltip: (g) => '<div class="tip-title">' + esc(g.name) + "</div>" +
       '<div class="tip-row"><i style="background:#c2547a"></i><span>平均</span><span class="tip-n num">' + oku2(g.mean) + "</span></div>" +
       '<div class="tip-row"><i style="background:#5b84a8"></i><span>中央値</span><span class="tip-n num">' + oku2(g.median) + "</span></div>",
@@ -1188,31 +1203,33 @@ function renderStock0() {
   const actual = Math.max.apply(null, Array.from(counts.values()).concat(0));
   const roundStep = actual > 20 ? 10 : 5;
   const maxN = Math.max(10, Math.ceil(actual / roundStep) * roundStep);
-  /* 横目盛は1人刻み（グリッド線も1刻み）。数字は「人」を付けず全て表示し、
-     幅が足りない時だけ最小限に間引く（現在の最大20でもスマホ幅で全表示できる）。 */
-  const el = document.getElementById("chart-stock0");
-  const plotW = Math.max(80, (el.clientWidth || 340) - 50 - 36);
-  const spacing = plotW / maxN;
-  const labelStep = Math.max(1, Math.ceil(11 / spacing));
+  /* Y軸目盛・グリッド線は1人刻み。高さは最大人数に応じて可変にし、
+     1人分が約12pxになるようにして目盛と棒の中の数字が読めるようにする。 */
+  const plotH = Math.max(120, Math.min(300, maxN * 12));
   const ticks = [];
   for (let t = 0; t <= maxN; t++) ticks.push(t);
-  hBars(el, {
-    aria: "ストック0人数の棒グラフ", rowH: 24, max: maxN, ticks: ticks,
-    tickLabel: (t) => (t % labelStep === 0 ? String(t) : null),
-    tickFontSize: spacing >= 12 ? 9 : 8, valueW: 36,
-    drawRow(svg, g, x0, y, plotW) {
+  vBars(document.getElementById("chart-stock0"), {
+    aria: "ストック0人数の棒グラフ", height: plotH + 64, max: maxN, ticks: ticks,
+    tickLabel: (t) => t + "人",
+    drawCol(svg, g, col) {
       const n = counts.get(g.name) || 0;
-      if (!n) return; /* 0人は棒がないので右側の「0人」表示のみ */
-      const barW = Math.max(1, (n / maxN) * plotW);
-      svg.appendChild(svgEl("rect", { x: x0, y: y + 5, width: barW, height: 13, rx: 3, fill: "#c2547a" }));
-      /* 棒の中にも人数を細字・白・小さめで（右端寄せ。1人分の棒幅でも収まる） */
+      if (!n) {
+        /* 0人は軸上に小さく薄色で */
+        svg.appendChild(svgEl("text", {
+          x: col.cx, y: col.baseY - 4, "text-anchor": "middle",
+          "font-size": 9, fill: "var(--dim)", class: "num", style: "pointer-events:none",
+        }, "0"));
+        return;
+      }
+      const barH = Math.max(1, col.scale(n));
+      topBar(svg, col.cx - col.barW / 2, col.baseY - barH, col.barW, barH, 3, "#c2547a");
+      /* 棒の中にも人数を細字・白・小さめで（上端寄せ） */
       svg.appendChild(svgEl("text", {
-        x: x0 + barW - 4, y: y + 14.5, "text-anchor": "end",
+        x: col.cx, y: col.baseY - barH + 11, "text-anchor": "middle",
         "font-size": 9, "font-weight": 300, fill: "#fff", class: "num",
         style: "pointer-events:none",
       }, String(n)));
     },
-    valueText: (g) => (counts.get(g.name) || 0) + "人",
     tooltip: (g) => '<div class="tip-title">' + esc(g.name) + "</div>" +
       '<div>ストック0：<span class="num" style="font-weight:700">' + (counts.get(g.name) || 0) + "人</span></div>",
   });
@@ -1326,7 +1343,8 @@ function renderHistory() {
     svg.appendChild(svgEl("text", { x: mL - 4, y: y + 3, "text-anchor": "end", "font-size": 9, class: "axis-label" }, t + "億"));
   }
   hist.forEach((h, i) => {
-    svg.appendChild(svgEl("text", { x: X(i), y: H - 5, "text-anchor": "middle", "font-size": 9, class: "axis-label" }, h.date.slice(5)));
+    const anchor = i === 0 ? "start" : (i === hist.length - 1 ? "end" : "middle");
+    svg.appendChild(svgEl("text", { x: X(i), y: H - 5, "text-anchor": anchor, "font-size": 9, class: "axis-label" }, h.date.slice(5)));
   });
   for (const g of GUILDS) {
     const pts = [];
