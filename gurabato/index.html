@@ -207,6 +207,9 @@
       .past-pt { font-weight: 700; white-space: nowrap; }
       .past-pt-unit { font-size: 10px; font-weight: 400; color: var(--dim); }
       .past-guild.is-top .past-pt { color: var(--accent); }
+      .past-subhead { margin: 8px 0 4px; padding-top: 7px; border-top: 1px dashed var(--border); font-size: 11px; font-weight: 700; color: var(--dim); }
+      .past-guilds.past-guilds--stack { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+      .past-rank { margin-right: 6px; font-size: 11px; color: var(--dim); }
       /* ---------- 1vs1 ギルド選択 ---------- */
       .vs-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
       .vs-pickers label { font-size: 11px; color: var(--dim); font-weight: 700; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -662,6 +665,13 @@
             <li class="past-guild"><span class="past-guild-name">plumplanD</span><span class="past-pt num">53<span class="past-pt-unit">pt</span></span></li>
             <li class="past-guild"><span class="past-guild-name">お休みの壺</span><span class="past-pt num">36<span class="past-pt-unit">pt</span></span></li>
             <li class="past-guild"><span class="past-guild-name">あま〜いレギン糖</span><span class="past-pt num">19<span class="past-pt-unit">pt</span></span></li>
+          </ul>
+          <h4 class="past-subhead">妹側（エキスパート・ブロックB）</h4>
+          <ul class="past-guilds past-guilds--stack">
+            <li class="past-guild is-top"><span class="past-guild-name"><span class="past-rank num">1位</span>妹と夜遊び…する？</span><span class="past-pt num">91<span class="past-pt-unit">pt</span></span></li>
+            <li class="past-guild"><span class="past-guild-name"><span class="past-rank num">2位</span>アパッチ・ド・ノエル</span><span class="past-pt num">31<span class="past-pt-unit">pt</span></span></li>
+            <li class="past-guild"><span class="past-guild-name"><span class="past-rank num">3位</span>深淵の天使達</span><span class="past-pt num">28<span class="past-pt-unit">pt</span></span></li>
+            <li class="past-guild"><span class="past-guild-name"><span class="past-rank num">4位</span>蒼薔薇のお茶会</span><span class="past-pt num">14<span class="past-pt-unit">pt</span></span></li>
           </ul>
         </section>
       </div>
