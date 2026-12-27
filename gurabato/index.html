@@ -2704,6 +2704,9 @@ document.querySelectorAll(".subtab-btn").forEach((btn) => {
       const attackerShort = attackerId === 0 ? null
         : normalizeGuildId(attackerId) === normalizeGuildId(side.guildId) ? side.short
         : attackerName ? shortOf(side, attackerName) : null;
+      const attackerColor = attackerId === 0 ? null
+        : normalizeGuildId(attackerId) === normalizeGuildId(side.guildId) ? TARGET_COLOR
+        : colorOf(side, attackerName ?? "不明のギルド");
       return {
         def: c,
         holderId,
@@ -2723,6 +2726,7 @@ document.querySelectorAll(".subtab-btn").forEach((btn) => {
         ko: st ? st.ko : 0,
         attackerName,
         attackerShort,
+        attackerColor,
       };
     });
   }
@@ -3282,7 +3286,8 @@ document.querySelectorAll(".subtab-btn").forEach((btn) => {
         '<td title="' + esc(v.holderGuildName) + '">' + dotHtml(v.color) +
           esc(v.isForces ? "NPC" : v.holderShort) + "</td>" +
         (v.hasAttacker
-          ? '<td style="color:' + ATK_COLOR + ';font-weight:700" title="' + esc(v.attackerName ?? "不明のギルド") + '">' + esc(v.attackerShort ?? "不明") + "</td>"
+          ? '<td title="' + esc(v.attackerName ?? "不明のギルド") + '">' + dotHtml(v.attackerColor) +
+            esc(v.attackerShort ?? "不明") + "</td>"
           : '<td class="mon-dim">—</td>') +
         "</tr>";
     }).join("");
@@ -3304,13 +3309,14 @@ document.querySelectorAll(".subtab-btn").forEach((btn) => {
       const dotSize = v.def.type === "temple" ? 11 : v.def.type === "castle" ? 9 : 7;
       const color = pending ? FORCES_COLOR : v.color;
       const atk = !pending && v.hasAttacker
-        ? '<span style="font-weight:700;color:' + ATK_COLOR + '" title="' +
-          esc(v.attackerName ? v.attackerName + "が侵攻中" : "侵攻中") + '">⚔ ' +
+        ? '<span style="font-weight:700;color:var(--text)" title="' +
+          esc(v.attackerName ? v.attackerName + "が侵攻中" : "侵攻中") + '">' +
+          dotHtml(v.attackerColor) +
           esc(truncShort(v.attackerShort !== null && v.attackerShort !== undefined ? v.attackerShort : "不明")) + "</span>"
         : "";
       // 表示は短縮名のまま。正式名は title / aria-label にだけ入れる。
       const fullLabel = v.def.name + (pending ? "" : " " + v.holderGuildName +
-        (v.hasAttacker ? " ⚔ " + (v.attackerName || "不明のギルド") + "が侵攻中" : ""));
+        (v.hasAttacker ? " " + (v.attackerName || "不明のギルド") + "が侵攻中" : ""));
       return '<div class="gvg-castle" style="left:' + (v.def.x / MAP_SIZE) * 100 + "%;top:" + (v.def.y / MAP_SIZE) * 100 + '%">' +
         '<span class="gvg-marker" style="width:' + dotSize + "px;height:" + dotSize + "px;left:" + (-dotSize / 2) + "px;top:" + (-dotSize / 2) + "px;background:" + color + '" aria-hidden="true"></span>' +
         '<div class="gvg-chip gvg-chip-pos-' + v.def.labelPos + '" title="' + esc(fullLabel) +
