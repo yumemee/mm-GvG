@@ -3286,7 +3286,7 @@ document.querySelectorAll(".subtab-btn").forEach((btn) => {
         '<td title="' + esc(v.holderGuildName) + '">' + dotHtml(v.color) +
           esc(v.isForces ? "NPC" : v.holderShort) + "</td>" +
         (v.hasAttacker
-          ? '<td title="' + esc(v.attackerName ?? "不明のギルド") + '">⚔ ' + dotHtml(v.attackerColor) +
+          ? '<td title="' + esc(v.attackerName ?? "不明のギルド") + '">' + dotHtml(v.attackerColor) +
             esc(v.attackerShort ?? "不明") + "</td>"
           : '<td class="mon-dim">—</td>') +
         "</tr>";
@@ -3590,7 +3590,8 @@ document.querySelectorAll(".subtab-btn").forEach((btn) => {
       '<td title="' + esc(v.holderGuildName) + '">' + dotHtml(v.color) + esc(shortOf(side, v.holderGuildName)) + "</td>" +
       '<td class="num r">' + defenseText(side, v) + "</td>" +
       (v.hasAttacker
-        ? '<td style="color:' + ATK_COLOR + ';font-weight:700" title="' + esc(v.attackerName ?? "不明のギルド") + '">' + esc(v.attackerName ? shortOf(side, v.attackerName) : "不明のギルド") + "</td>"
+        ? '<td title="' + esc(v.attackerName ?? "不明のギルド") + '">' + dotHtml(v.attackerColor) +
+          esc(v.attackerShort ?? "不明") + "</td>"
         : '<td style="color:var(--dim)">—</td>') +
       '<td class="num r">' + (v.hasAttacker ? v.attack : "—") + "</td></tr>"
     ).join("");
@@ -3617,8 +3618,10 @@ document.querySelectorAll(".subtab-btn").forEach((btn) => {
     const statusCell = (status, v) => {
       if (status === "own") return '<span style="font-weight:700;color:var(--accent)">布告済み</span>';
       if (status === "other") {
-        return '<span style="font-weight:700;color:' + ATK_COLOR + '">布告済み（他' +
-          (v.attackerName ? "・" + esc(shortOf(side, v.attackerName)) : "") + "）</span>";
+        return v.attackerName
+          ? '<span style="font-weight:700">布告済み ' + dotHtml(v.attackerColor) +
+            esc(v.attackerShort ?? "不明") + "</span>"
+          : '<span style="font-weight:700">布告済み（他）</span>';
       }
       return '<span style="color:var(--dim)">—</span>';
     };
@@ -3634,7 +3637,8 @@ document.querySelectorAll(".subtab-btn").forEach((btn) => {
     const defRows = plan.defense.map(({ v, status, enemyNeighbors }) => {
       const enemies = [...new Set(enemyNeighbors.map((n) => n.holderGuildName))].map((g) => esc(shortOf(side, g))).join("・");
       const cell = status === "other"
-        ? '<span style="font-weight:700;color:' + ATK_COLOR + '">布告済み（' + esc(v.attackerName ? shortOf(side, v.attackerName) : "不明") + "が侵攻）</span>"
+        ? '<span style="font-weight:700">布告済み ' + dotHtml(v.attackerColor) +
+          esc(v.attackerShort ?? "不明") + "</span>"
         : '<span style="color:var(--dim)">—</span>';
       return "<tr><td style=\"font-weight:700\">" + esc(v.def.name) + "</td>" +
         "<td>" + TYPE_LABELS[v.def.type] + "</td>" +
@@ -3729,8 +3733,8 @@ document.querySelectorAll(".subtab-btn").forEach((btn) => {
     }
     for (const { v, j } of outlook.declared) {
       const vColor = j.verdict === "fall" ? ATK_COLOR : j.verdict === "borderline" ? "#c07f13" : "#5da24a";
-      items += "<li>" + esc(v.def.name) + "（" + esc(v.holderShort) + "・" + v.points + "pt）⚔ " +
-        esc(v.attackerShort ?? v.attackerName ?? "") + "：" +
+      items += "<li>" + esc(v.def.name) + "（" + esc(v.holderShort) + "・" + v.points + "pt）" +
+        dotHtml(v.attackerColor) + esc(v.attackerShort ?? v.attackerName ?? "不明") + "：" +
         '<span style="font-weight:700;color:' + vColor + '">' + VERDICT_LABELS[j.verdict] + "</span></li>";
     }
     area.innerHTML = '<p class="gvg-h">見立て</p><ul class="gvg-outlook">' + items + "</ul>";
