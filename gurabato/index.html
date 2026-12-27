@@ -318,6 +318,23 @@
         font: inherit; font-size: 11px; line-height: 15px; text-align: center;
         font-variant-numeric: tabular-nums;
       }
+      /* 入力中はピンクの囲いを出さず、数値入力欄だけ白枠でハイライト（ラベル側は変化なし） */
+      .gvg-monitor-thresholds label:focus-within {
+        outline: none !important; box-shadow: none !important;
+      }
+      .gvg-monitor-thresholds input:focus,
+      .gvg-monitor-thresholds input:focus-visible {
+        outline: none !important;
+        border-color: #fff;
+        box-shadow: 0 0 0 1px #fff;
+      }
+      /* ライト表示では白枠が背景に溶けるため、外側に薄い中立色の縁だけ足す */
+      @media (prefers-color-scheme: light) {
+        .gvg-monitor-thresholds input:focus,
+        .gvg-monitor-thresholds input:focus-visible {
+          box-shadow: 0 0 0 1px #fff, 0 0 0 2px var(--dim);
+        }
+      }
       .gvg-monitor-legend {
         margin-top: 6px; display: flex; flex-wrap: wrap; gap: 2px 10px;
         font-size: 10px; line-height: 1.4; color: var(--dim);
