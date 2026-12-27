@@ -579,6 +579,9 @@
         <div id="chart-avgmed"></div>
       </div>
 
+      <h2 class="section">ストック0人数</h2>
+      <div class="card card-pad"><div id="chart-stock0"></div></div>
+
       <h2 class="section">メンバー戦力カーブ（戦闘力順）</h2>
       <div class="multi-picker" id="curve-picker">
         <button type="button" class="multi-picker-btn" id="curve-picker-btn" aria-haspopup="true" aria-expanded="false" aria-controls="curve-picker-panel">
@@ -1169,6 +1172,35 @@ function renderAvgMed() {
   });
 }
 
+/* ---------- ストック0人数 ---------- */
+/* グラフ側エキスパ／エリートの members は名前が null なので、ギルド詳細と同じ
+   詳細側名簿（DETAIL_GUILDS）を名前で引いて stock7dValues で集計する。
+   null（「—」）は数えない。STOCK7D の毎日更新に自動で追随する。 */
+function renderStock0() {
+  const detailByName = new Map(DETAIL_GUILDS[graphClass].map((g) => [g.name, g]));
+  const counts = new Map(graphGuilds().map((g) => {
+    const d = detailByName.get(g.name);
+    return [g.name, d ? stock7dValues(d).filter((v) => v === 0).length : 0];
+  }));
+  const actual = Math.max.apply(null, Array.from(counts.values()).concat(0));
+  const step = actual > 20 ? 10 : 5;
+  const maxN = Math.max(10, Math.ceil(actual / step) * step);
+  const ticks = [];
+  for (let t = 0; t <= maxN; t += step) ticks.push(t);
+  hBars(document.getElementById("chart-stock0"), {
+    aria: "ストック0人数の棒グラフ", rowH: 24, max: maxN, ticks: ticks,
+    tickLabel: (t) => t + "人", valueW: 36,
+    drawRow(svg, g, x0, y, plotW) {
+      const n = counts.get(g.name) || 0;
+      if (!n) return;
+      svg.appendChild(svgEl("rect", { x: x0, y: y + 5, width: Math.max(1, (n / maxN) * plotW), height: 13, rx: 3, fill: "#c2547a" }));
+    },
+    valueText: (g) => (counts.get(g.name) || 0) + "人",
+    tooltip: (g) => '<div class="tip-title">' + esc(g.name) + "</div>" +
+      '<div>ストック0：<span class="num" style="font-weight:700">' + (counts.get(g.name) || 0) + "人</span></div>",
+  });
+}
+
 /* ---------- 戦力カーブ ---------- */
 function curvePickerLabel() {
   const total = graphGuilds().length;
@@ -1613,7 +1645,7 @@ function renderGuild() {
 
 /* ---------- 初期描画 ---------- */
 function renderCharts() {
-  renderTotal(); renderBands(); renderAvgMed(); renderCurve();
+  renderTotal(); renderBands(); renderAvgMed(); renderStock0(); renderCurve();
   if (graphClass === "grandmaster") renderHistory();
 }
 renderCurvePicker();
