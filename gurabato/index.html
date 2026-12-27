@@ -3286,7 +3286,7 @@ document.querySelectorAll(".subtab-btn").forEach((btn) => {
         '<td title="' + esc(v.holderGuildName) + '">' + dotHtml(v.color) +
           esc(v.isForces ? "NPC" : v.holderShort) + "</td>" +
         (v.hasAttacker
-          ? '<td title="' + esc(v.attackerName ?? "不明のギルド") + '">' + dotHtml(v.attackerColor) +
+          ? '<td title="' + esc(v.attackerName ?? "不明のギルド") + '">⚔ ' + dotHtml(v.attackerColor) +
             esc(v.attackerShort ?? "不明") + "</td>"
           : '<td class="mon-dim">—</td>') +
         "</tr>";
@@ -3310,7 +3310,7 @@ document.querySelectorAll(".subtab-btn").forEach((btn) => {
       const color = pending ? FORCES_COLOR : v.color;
       const atk = !pending && v.hasAttacker
         ? '<span style="font-weight:700;color:var(--text)" title="' +
-          esc(v.attackerName ? v.attackerName + "が侵攻中" : "侵攻中") + '">' +
+          esc(v.attackerName ? v.attackerName + "が侵攻中" : "侵攻中") + '">⚔ ' +
           dotHtml(v.attackerColor) +
           esc(truncShort(v.attackerShort !== null && v.attackerShort !== undefined ? v.attackerShort : "不明")) + "</span>"
         : "";
